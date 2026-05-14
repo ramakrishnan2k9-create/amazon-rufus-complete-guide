@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amazon Rufus AI Agent — The Ultimate Seller's Deep Dive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ── VARIABLES ── */
+:root {
+  --ink:       #0b0e1a;
+  --deep:      #0f1426;
+  --card:      #141929;
+  --border:    #1e2540;
+  --orange:    #ff6b2b;
+  --amber:     #f5a623;
+  --electric:  #3dd6f5;
+  --lavender:  #9b7ff4;
+  --text:      #e8eaf2;
+  --muted:     #7a82a0;
+  --serif:     'Playfair Display', Georgia, serif;
+  --sans:      'DM Sans', sans-serif;
+  --mono:      'DM Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--ink);
+  color: var(--text);
+  line-height: 1.75;
+  font-size: 16px;
+  overflow-x: hidden;
+}
+
+/* ── NOISE TEXTURE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+/* ── PROGRESS BAR ── */
+#progress {
+  position: fixed;
+  top: 0; left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--orange), var(--amber), var(--electric));
+  width: 0%;
+  z-index: 1000;
+  transition: width 0.1s linear;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 3px; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 40px;
+  background: rgba(11,14,26,0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255,107,43,0.15);
+}
+.nav-logo {
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--orange);
+  letter-spacing: 0.05em;
+}
+.nav-links {
+  display: flex;
+  gap: 28px;
+  list-style: none;
+}
+.nav-links a {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--orange); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 140px 10% 80px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,107,43,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,107,43,0.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+  z-index: 0;
+}
+
+.hero-glow {
+  position: absolute;
+  width: 700px; height: 700px;
+  background: radial-gradient(circle, rgba(255,107,43,0.12) 0%, transparent 70%);
+  top: 50%; right: -100px;
+  transform: translateY(-50%);
+  z-index: 0;
+  animation: pulse 6s ease-in-out infinite;
+}
+
+.hero-glow-2 {
+  position: absolute;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(61,214,245,0.07) 0%, transparent 70%);
+  bottom: -100px; left: 5%;
+  z-index: 0;
+  animation: pulse 8s ease-in-out infinite reverse;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: translateY(-50%) scale(1); opacity: 1; }
+  50% { transform: translateY(-50%) scale(1.1); opacity: 0.7; }
+}
+
+.hero-content { position: relative; z-index: 1; max-width: 820px; }
+
+.hero-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--orange);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.hero-kicker::before {
+  content: '';
+  display: inline-block;
+  width: 40px;
+  height: 1px;
+  background: var(--orange);
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(48px, 7vw, 88px);
+  font-weight: 900;
+  line-height: 1.0;
+  color: #fff;
+  margin-bottom: 28px;
+  letter-spacing: -0.02em;
+}
+
+.hero h1 em {
+  font-style: italic;
+  color: var(--orange);
+}
+
+.hero-sub {
+  font-size: 18px;
+  font-weight: 300;
+  color: var(--muted);
+  max-width: 560px;
+  line-height: 1.7;
+  margin-bottom: 40px;
+}
+
+.hero-meta {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.meta-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+}
+.meta-val {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--electric);
+}
+
+/* ── STAT STRIP ── */
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.stat-item {
+  padding: 32px 36px;
+  border-right: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s;
+}
+.stat-item:last-child { border-right: none; }
+.stat-item:hover { background: rgba(255,107,43,0.05); }
+.stat-num {
+  font-family: var(--serif);
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--orange), var(--amber));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.stat-desc {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+.stat-source {
+  font-size: 10px;
+  color: rgba(122,130,160,0.5);
+  margin-top: 4px;
+  font-family: var(--mono);
+}
+
+/* ── MAIN WRAPPER ── */
+.wrapper {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+/* ── SECTION TITLES ── */
+.section {
+  padding: 90px 0;
+  position: relative;
+}
+.section + .section {
+  border-top: 1px solid var(--border);
+}
+
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--orange);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.section-label span {
+  font-family: var(--mono);
+  background: rgba(255,107,43,0.12);
+  border: 1px solid rgba(255,107,43,0.25);
+  padding: 3px 9px;
+  border-radius: 4px;
+}
+
+.section-title {
+  font-family: var(--serif);
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fff;
+  margin-bottom: 24px;
+  letter-spacing: -0.01em;
+}
+
+.section-title em {
+  font-style: italic;
+  color: var(--orange);
+}
+
+.section-intro {
+  font-size: 17px;
+  color: var(--muted);
+  max-width: 660px;
+  line-height: 1.8;
+  margin-bottom: 50px;
+}
+
+/* ── BODY COPY ── */
+p {
+  color: #c8cce0;
+  line-height: 1.85;
+  margin-bottom: 1.4em;
+  font-size: 15.5px;
+  font-weight: 300;
+}
+
+strong { color: var(--text); font-weight: 600; }
+
+h3 {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 700;
+  color: #fff;
+  margin: 40px 0 16px;
+  letter-spacing: -0.01em;
+}
+h4 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin: 28px 0 10px;
+}
+
+/* ── PULL QUOTE ── */
+.pull-quote {
+  border-left: 3px solid var(--orange);
+  padding: 24px 36px;
+  margin: 40px 0;
+  background: rgba(255,107,43,0.05);
+  border-radius: 0 8px 8px 0;
+}
+.pull-quote blockquote {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 400;
+  color: #fff;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.pull-quote cite {
+  font-size: 12px;
+  color: var(--muted);
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ── CALLOUT BOX ── */
+.callout {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px 32px;
+  margin: 32px 0;
+  position: relative;
+  overflow: hidden;
+}
+.callout::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--orange), var(--amber));
+}
+.callout-icon { font-size: 28px; margin-bottom: 12px; }
+.callout-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--orange);
+  margin-bottom: 10px;
+}
+.callout p { font-size: 14.5px; color: #b0b6d0; }
+
+/* ── TWO COLUMN ── */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  margin: 32px 0;
+}
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin: 32px 0;
+}
+
+/* ── FEATURE CARD ── */
+.feat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px 24px;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.feat-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255,107,43,0.4);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+}
+.feat-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,107,43,0.04), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.feat-card:hover::after { opacity: 1; }
+.feat-icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  margin-bottom: 16px;
+  background: rgba(255,107,43,0.1);
+  border: 1px solid rgba(255,107,43,0.2);
+}
+.feat-card h4 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0;
+  text-transform: none;
+  margin: 0 0 10px;
+}
+.feat-card p { font-size: 13.5px; color: var(--muted); margin: 0; }
+
+/* ── COMPARISON TABLE ── */
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 28px 0;
+  font-size: 14px;
+}
+.compare-table th {
+  background: rgba(255,107,43,0.1);
+  color: var(--orange);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 14px 20px;
+  text-align: left;
+  border-bottom: 2px solid rgba(255,107,43,0.3);
+}
+.compare-table td {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  color: #c0c6de;
+  vertical-align: top;
+  line-height: 1.6;
+}
+.compare-table tr:hover td { background: rgba(255,255,255,0.02); }
+.compare-table td:first-child { font-weight: 600; color: var(--text); }
+.check { color: #4ade80; font-size: 13px; }
+.cross { color: #f87171; font-size: 13px; }
+.partial { color: var(--amber); font-size: 13px; }
+
+/* ── WORKFLOW STEPS ── */
+.workflow {
+  position: relative;
+  margin: 40px 0;
+}
+.workflow::before {
+  content: '';
+  position: absolute;
+  left: 28px;
+  top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--orange), var(--electric), transparent);
+}
+.workflow-step {
+  display: flex;
+  gap: 28px;
+  margin-bottom: 32px;
+  position: relative;
+}
+.step-num {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--orange);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--orange);
+  flex-shrink: 0;
+  z-index: 1;
+  transition: background 0.2s;
+}
+.workflow-step:hover .step-num {
+  background: rgba(255,107,43,0.15);
+}
+.step-body {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px 26px;
+  flex: 1;
+  transition: border-color 0.2s;
+}
+.workflow-step:hover .step-body {
+  border-color: rgba(255,107,43,0.3);
+}
+.step-title {
+  font-weight: 600;
+  font-size: 16px;
+  color: #fff;
+  margin-bottom: 8px;
+}
+.step-desc { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.65; }
+.step-tag {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 10px;
+  font-family: var(--mono);
+  background: rgba(61,214,245,0.1);
+  color: var(--electric);
+  border: 1px solid rgba(61,214,245,0.2);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+/* ── CODE BLOCK ── */
+.code-block {
+  background: #080b14;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 28px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: #a8b4d8;
+  overflow-x: auto;
+  margin: 24px 0;
+  position: relative;
+  line-height: 1.7;
+}
+.code-block::before {
+  content: attr(data-label);
+  position: absolute;
+  top: 0; right: 0;
+  background: rgba(255,107,43,0.15);
+  color: var(--orange);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 0 12px 0 8px;
+}
+.code-block .cm { color: #4b5680; }
+.code-block .kw { color: var(--electric); }
+.code-block .str { color: #a3e635; }
+.code-block .fn { color: var(--amber); }
+.code-block .num { color: #fb923c; }
+
+/* ── PROS/CONS GRID ── */
+.proscons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 28px 0; }
+.pro-card, .con-card {
+  border-radius: 12px;
+  padding: 24px;
+}
+.pro-card {
+  background: rgba(74,222,128,0.05);
+  border: 1px solid rgba(74,222,128,0.2);
+}
+.con-card {
+  background: rgba(248,113,113,0.05);
+  border: 1px solid rgba(248,113,113,0.2);
+}
+.pc-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pro-card .pc-title { color: #4ade80; }
+.con-card .pc-title { color: #f87171; }
+.pc-item {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.pc-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 7px;
+}
+.pro-card .pc-dot { background: #4ade80; }
+.con-card .pc-dot { background: #f87171; }
+
+/* ── AI COMPARE CARDS ── */
+.ai-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  transition: all 0.2s;
+}
+.ai-card:hover {
+  border-color: rgba(155,127,244,0.4);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+}
+.ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 20px;
+  margin-bottom: 14px;
+}
+.ai-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 8px;
+}
+.ai-desc { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+.ai-score {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.score-pill {
+  font-size: 11px;
+  font-family: var(--mono);
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: #a0a8c0;
+}
+
+/* ── IMPACT SECTION ── */
+.impact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 36px 0;
+}
+.impact-cell {
+  background: var(--card);
+  padding: 32px;
+  border: 1px solid var(--border);
+  transition: background 0.2s;
+}
+.impact-cell:hover { background: rgba(255,107,43,0.05); }
+.impact-num {
+  font-family: var(--serif);
+  font-size: 48px;
+  font-weight: 900;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--electric), var(--lavender));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.impact-label { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* ── TIMELINE (EVOLUTION) ── */
+.timeline {
+  position: relative;
+  margin: 40px 0;
+  padding-left: 0;
+}
+.tl-item {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 28px;
+  margin-bottom: 28px;
+  align-items: start;
+}
+.tl-date {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--orange);
+  font-weight: 500;
+  padding-top: 4px;
+  text-align: right;
+}
+.tl-content {
+  background: var(--card);
+  border-left: 2px solid var(--orange);
+  border-radius: 0 10px 10px 0;
+  padding: 18px 22px;
+}
+.tl-title { font-weight: 600; color: #fff; margin-bottom: 6px; font-size: 15px; }
+.tl-text { font-size: 13.5px; color: var(--muted); margin: 0; }
+
+/* ── HIGHLIGHT BADGE ── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 2px;
+}
+.badge-orange { background: rgba(255,107,43,0.15); color: var(--orange); border: 1px solid rgba(255,107,43,0.3); }
+.badge-electric { background: rgba(61,214,245,0.1); color: var(--electric); border: 1px solid rgba(61,214,245,0.25); }
+.badge-amber { background: rgba(245,166,35,0.1); color: var(--amber); border: 1px solid rgba(245,166,35,0.25); }
+.badge-lavender { background: rgba(155,127,244,0.1); color: var(--lavender); border: 1px solid rgba(155,127,244,0.25); }
+.badge-green { background: rgba(74,222,128,0.1); color: #4ade80; border: 1px solid rgba(74,222,128,0.25); }
+
+/* ── EXAMPLE CHAT BUBBLE ── */
+.chat-demo {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  margin: 32px 0;
+}
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.chat-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--orange), var(--amber));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+.chat-name { font-weight: 600; font-size: 14px; color: #fff; }
+.chat-sub { font-size: 11px; color: var(--electric); }
+.bubble { margin-bottom: 16px; }
+.bubble-user {
+  display: flex;
+  justify-content: flex-end;
+}
+.bubble-ai {
+  display: flex;
+  justify-content: flex-start;
+}
+.bubble-user .b-text {
+  background: rgba(255,107,43,0.15);
+  border: 1px solid rgba(255,107,43,0.25);
+  color: var(--text);
+  padding: 12px 18px;
+  border-radius: 18px 18px 4px 18px;
+  max-width: 75%;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.bubble-ai .b-text {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  color: #c0c6de;
+  padding: 12px 18px;
+  border-radius: 18px 18px 18px 4px;
+  max-width: 75%;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.bubble-ai .b-text strong { color: var(--electric); }
+
+/* ── SEPARATOR ── */
+.sep {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  color: var(--border);
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+.sep::before, .sep::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── FOOTER ── */
+footer {
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  padding: 60px 40px;
+  text-align: center;
+}
+.footer-logo {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-style: italic;
+  color: var(--orange);
+  margin-bottom: 12px;
+}
+.footer-note { font-size: 13px; color: var(--muted); }
+.footer-note a { color: var(--electric); text-decoration: none; }
+
+/* ── SCROLL ANIMATIONS ── */
+.fade-in {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.fade-in.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width: 768px) {
+  nav { padding: 12px 20px; }
+  .nav-links { display: none; }
+  .hero { padding: 120px 5% 60px; }
+  .wrapper { padding: 0 20px; }
+  .stat-strip { grid-template-columns: 1fr 1fr; }
+  .two-col, .three-col, .proscons, .impact-grid { grid-template-columns: 1fr; }
+  .tl-item { grid-template-columns: 1fr; }
+  .tl-date { text-align: left; }
+}
+
+/* ── SELECTION ── */
+::selection { background: rgba(255,107,43,0.3); color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- PROGRESS -->
+<div id="progress"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">The Rufus Report</div>
+  <ul class="nav-links">
+    <li><a href="#what">What Is Rufus</a></li>
+    <li><a href="#evolution">Evolution</a></li>
+    <li><a href="#workflow">Workflow</a></li>
+    <li><a href="#reports">Reports</a></li>
+    <li><a href="#comparison">AI Comparison</a></li>
+    <li><a href="#impact">Impact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid-bg"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-glow-2"></div>
+  <div class="hero-content">
+    <div class="hero-kicker">Deep Dive · May 2026 · Amazon AI</div>
+    <h1>Meet <em>Rufus</em> — The Agent That Rewrote the Rules of Amazon</h1>
+    <p class="hero-sub">From a quiet chatbot to a 300-million-user AI powerhouse that generated $12 billion in sales. Here's everything a marketplace seller needs to know — and exactly how to use it.</p>
+    <div class="hero-meta">
+      <div class="meta-item">
+        <span class="meta-label">Reading Time</span>
+        <span class="meta-val">22 min deep read</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Last Updated</span>
+        <span class="meta-val">May 15, 2026</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Coverage</span>
+        <span class="meta-val">Seller Strategy + Automation</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STAT STRIP -->
+<div class="stat-strip">
+  <div class="stat-item fade-in">
+    <div class="stat-num">300M+</div>
+    <div class="stat-desc">Customers who used Rufus in 2025</div>
+    <div class="stat-source">Amazon Q4 2025 Earnings</div>
+  </div>
+  <div class="stat-item fade-in">
+    <div class="stat-num">$12B</div>
+    <div class="stat-desc">Incremental annualized sales attributed to Rufus</div>
+    <div class="stat-source">Amazon Q4 2025 Earnings</div>
+  </div>
+  <div class="stat-item fade-in">
+    <div class="stat-num">+400%</div>
+    <div class="stat-desc">Year-over-year engagement growth as of Q1 2026</div>
+    <div class="stat-source">Andy Jassy, Earnings Call</div>
+  </div>
+  <div class="stat-item fade-in">
+    <div class="stat-num">60%</div>
+    <div class="stat-desc">Higher purchase completion rate for Rufus-engaged shoppers</div>
+    <div class="stat-source">Amazon Q3 2025 Earnings</div>
+  </div>
+</div>
+
+
+<!-- ══════════ SECTION 1: WHAT IS RUFUS ══════════ -->
+<div class="wrapper">
+<section class="section" id="what">
+  <div class="section-label"><span>01</span> The Origin Story</div>
+  <h2 class="section-title">What Exactly <em>Was</em> Rufus — And What Did It Become?</h2>
+  <p class="section-intro">Named after one of Amazon's beloved early office dogs, Rufus launched quietly in early 2024 and grew into the most consequential shift in Amazon product discovery since the A9 algorithm. Then, on May 13, 2026, Amazon made it official: Rufus graduated.</p>
+
+  <p>Let's start at the beginning. In February 2024, Amazon rolled out Rufus in beta to a small slice of U.S. shoppers. The concept was deceptively simple: instead of typing keywords into a search bar, shoppers could <strong>ask questions</strong>. "What's the best running shoe for someone with flat feet?" "I need a birthday gift for a 6-year-old who loves dinosaurs." Rufus would answer — not with a list of keyword-matched results, but with a conversational recommendation backed by product data, customer reviews, and Amazon's enormous product knowledge graph.</p>
+
+  <div class="callout fade-in">
+    <div class="callout-icon">🐾</div>
+    <div class="callout-title">The Name Behind the Name</div>
+    <p>Amazon named its AI assistant after Rufus, a corgi who used to roam the Seattle offices in the early 2000s. The dog was legendary for "guiding" employees through the building — loyalty, helpfulness, and always-on presence. The symbolism aged remarkably well.</p>
+  </div>
+
+  <p>By July 2024, Rufus was live for all U.S. shoppers. By Q3 2025, it had reached 250 million active users. By Q4 2025, it had <strong>helped 300 million customers</strong> and generated what Amazon called "nearly $12 billion in incremental annualized sales." Then CEO Andy Jassy declared his ambition publicly: Rufus would become <em>"the best shopping assistant anywhere."</em></p>
+
+  <p>On May 13, 2026, Rufus reached its final form. Amazon officially retired the Rufus name and launched <strong>Alexa for Shopping</strong> — a unified assistant that merges Rufus's deep product intelligence with Alexa+'s personal context across hundreds of millions of devices. The Rufus chatbot icon was replaced by a cursive "A." The feature moved from a sidebar chat bubble directly into Amazon's main search bar. But make no mistake: Rufus's engine still powers the experience. This is a graduation, not a replacement.</p>
+
+  <div class="pull-quote fade-in">
+    <blockquote>"It's a graduation party for Rufus. Amazon used to call it a beta feature, and now that beta tag is gone."</blockquote>
+    <cite>— Juozas Kaziukėnas, Independent E-Commerce Analyst</cite>
+  </div>
+
+  <h3>What Rufus / Alexa for Shopping Actually Does</h3>
+  <p>Here is a plain-language breakdown of every capability, because the marketing language tends to undersell the technical depth.</p>
+
+  <div class="three-col">
+    <div class="feat-card fade-in">
+      <div class="feat-icon">💬</div>
+      <h4>Conversational Product Discovery</h4>
+      <p>Shoppers ask full natural-language questions. Rufus interprets intent, context, qualifiers, and tone — then surfaces recommendations with explanations, not just links.</p>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-icon">📊</div>
+      <h4>Side-by-Side Comparisons</h4>
+      <p>Ask "Compare these two laptops" and Rufus instantly builds a structured breakdown of specs, prices, and real reviewer opinions — across Amazon and the broader web.</p>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-icon">🧠</div>
+      <h4>Account Memory + Personalization</h4>
+      <p>Rufus knows your order history, Kindle reads, Prime Video habits, and Audible listening. It uses this context to make genuinely relevant, personalized suggestions.</p>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-icon">⏰</div>
+      <h4>Scheduled Actions</h4>
+      <p>Shoppers can schedule "add to cart" tasks, surface reminders before events, or set up routine reorders of household essentials — all via natural language commands.</p>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-icon">🎯</div>
+      <h4>Auto-Buy Price Triggers</h4>
+      <p>One of the most powerful agentic features: a shopper sets a target price, and Rufus automatically completes the purchase the moment that threshold is hit. No human action needed.</p>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-icon">📜</div>
+      <h4>Full Year Price History</h4>
+      <p>Any product page now surfaces up to 12 months of price history, helping shoppers identify deal windows. Sellers should note: your pricing consistency is now fully transparent.</p>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-icon">🌐</div>
+      <h4>Cross-Device Memory</h4>
+      <p>Start researching on an Echo Show, continue on your phone, complete the purchase on desktop. Rufus maintains context across every Amazon surface, eliminating repeated searches.</p>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-icon">🖼️</div>
+      <h4>Multimodal Visual Analysis</h4>
+      <p>Rufus doesn't just read your text — it "sees" your product images using computer vision and OCR, analyzing visual content as a data source for recommendations.</p>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-icon">📣</div>
+      <h4>Sponsored Ads in Conversations</h4>
+      <p>Since September 2024, sponsored placements can appear inside Rufus conversations — a fundamentally new ad format sellers must understand and test.</p>
+    </div>
+  </div>
+
+  <!-- EXAMPLE CONVERSATION -->
+  <div class="chat-demo fade-in">
+    <div class="chat-header">
+      <div class="chat-avatar">A</div>
+      <div>
+        <div class="chat-name">Alexa for Shopping (Rufus Engine)</div>
+        <div class="chat-sub">● Live · Powered by Amazon Nova + Claude Sonnet</div>
+      </div>
+    </div>
+
+    <div class="bubble bubble-user">
+      <div class="b-text">I need running shoes that help with plantar fasciitis. I run about 25 miles a week on concrete sidewalks and I've already tried two pairs that felt too stiff.</div>
+    </div>
+
+    <div class="bubble bubble-ai">
+      <div class="b-text">Based on your search history, you've looked at Brooks Ghost before — that's a solid instinct. For plantar fasciitis on concrete, I'd focus on <strong>max cushioning with a rocker sole</strong> rather than arch support alone, which is often misunderstood. The HOKA Clifton 9 and New Balance Fresh Foam X 1080v13 are the two I'd compare first for your mileage. Want me to pull a side-by-side with user reviews specifically about cushion and heel support? I can also set a price alert if either drops below a price you'd find comfortable.</div>
+    </div>
+
+    <div class="bubble bubble-user">
+      <div class="b-text">Yes, compare them. And set an alert on the HOKA if it goes below $120.</div>
+    </div>
+
+    <div class="bubble bubble-ai">
+      <div class="b-text">Done — <strong>price alert set on HOKA Clifton 9</strong> (currently $139.95). I'll auto-notify you and can complete the purchase if you want. Here's the comparison...</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════ SECTION 2: EVOLUTION ══════════ -->
+<section class="section" id="evolution">
+  <div class="section-label"><span>02</span> The Before and After</div>
+  <h2 class="section-title">How Rufus <em>Shattered</em> the Old Amazon Playbook</h2>
+  <p class="section-intro">For a decade, Amazon ran on keyword-matching logic. Stuff the right words in the right places, bid on the right terms, and you'd win. Rufus changed every assumption in that equation.</p>
+
+  <div class="timeline fade-in">
+    <div class="tl-item">
+      <div class="tl-date">2012–2023</div>
+      <div class="tl-content">
+        <div class="tl-title">The A9/A10 Era — Keywords Are King</div>
+        <div class="tl-text">Amazon's search ran on keyword frequency, click-through rates, and conversion history. Sellers could "game" the algorithm by placing keywords in titles 3x, loading back-end search terms, and bidding aggressively on exact-match terms. The system rewarded density over relevance.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-date">Feb 2024</div>
+      <div class="tl-content">
+        <div class="tl-title">Rufus Beta Launches — The First Shot Across the Bow</div>
+        <div class="tl-text">Available to a small U.S. audience, Rufus processes natural-language queries for the first time. Most sellers don't notice. Meanwhile, Rufus quietly begins reading listings differently — parsing meaning, not just keywords.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-date">Jul 2024</div>
+      <div class="tl-content">
+        <div class="tl-title">Full U.S. Rollout — The Rules Change</div>
+        <div class="tl-text">Every Amazon.com user in the U.S. can now summon Rufus. AI-driven queries start appearing in analytics dashboards. "Researched by AI" sections appear above traditional search results in some categories. The old keyword-only approach starts silently underperforming.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-date">Sep 2024</div>
+      <div class="tl-content">
+        <div class="tl-title">Sponsored Ads Enter Rufus Conversations</div>
+        <div class="tl-text">Amazon's API confirms that paid placements can appear inside Rufus chats. A new advertising surface is born — and most sellers have no idea it exists yet.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-date">Oct 2025</div>
+      <div class="tl-content">
+        <div class="tl-title">"Help Me Decide" + Account Memory</div>
+        <div class="tl-text">Rufus launches proactive purchase recommendations using cross-Amazon memory (orders, Kindle, Prime Video). Engagement surges to 400% YoY. $12B in incremental sales attributed to Rufus in 2025 alone.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-date">May 2026</div>
+      <div class="tl-content">
+        <div class="tl-title">Alexa for Shopping — Rufus Graduates</div>
+        <div class="tl-text">Rufus branding retired. Alexa for Shopping launches, merging Rufus's product intelligence with Alexa+'s personal context across hundreds of millions of devices. The chatbot icon moves into the main Amazon search bar. The shopping agent era officially begins.</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>The Core Conceptual Difference</h3>
+  <p>The most important thing to understand is not the features — it's the <strong>fundamental shift in what "relevance" means.</strong> Under A9, relevance meant keyword presence. Under Rufus, relevance means <em>contextual fit for a human need.</em></p>
+
+  <table class="compare-table fade-in">
+    <thead>
+      <tr>
+        <th>Dimension</th>
+        <th>Old A9/A10 Algorithm</th>
+        <th>Rufus / Alexa for Shopping</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Query Type</td>
+        <td>Keyword search: "running shoes men size 11"</td>
+        <td>Natural language: "shoes for plantar fasciitis on concrete"</td>
+      </tr>
+      <tr>
+        <td>Ranking Signal</td>
+        <td>Keyword density, CTR, sales velocity</td>
+        <td>Contextual relevance, intent match, review sentiment, visual data</td>
+      </tr>
+      <tr>
+        <td>Listing Use</td>
+        <td>Keyword container — more = better</td>
+        <td>Knowledge source — clarity and completeness = better</td>
+      </tr>
+      <tr>
+        <td>Image Role</td>
+        <td>Visual appeal for humans</td>
+        <td>Computer vision data source — images are read by AI</td>
+      </tr>
+      <tr>
+        <td>Review Impact</td>
+        <td>Aggregate star rating</td>
+        <td>Semantic understanding of review themes, synthesized per query</td>
+      </tr>
+      <tr>
+        <td>Gaming Potential</td>
+        <td>High — keyword stuffing, review incentives</td>
+        <td>Low — AI detects inconsistency; hallucinations from bad data hurt visibility</td>
+      </tr>
+      <tr>
+        <td>Personalization</td>
+        <td>Purchase history only</td>
+        <td>Full Amazon ecosystem memory across devices and services</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout fade-in">
+    <div class="callout-icon">💡</div>
+    <div class="callout-title">The Invisible Consequence</div>
+    <p>Under A9, a seller who was missing a keyword was simply ranked lower. Under Rufus, a seller with <em>incomplete or inconsistent data</em> is effectively <strong>removed from the consideration set</strong>. If Rufus cannot confidently answer "Can this go in a 500°F oven?" because the attribute field is blank — you don't appear in that query. You aren't ranked lower. You simply don't exist.</p>
+  </div>
+</section>
+
+
+<!-- ══════════ SECTION 3: WORKFLOW ══════════ -->
+<section class="section" id="workflow">
+  <div class="section-label"><span>03</span> Day-to-Day Operations</div>
+  <h2 class="section-title">Building a <em>Daily Workflow</em> Around Rufus Automation</h2>
+  <p class="section-intro">Here is the exact operating rhythm a seller should build to stay ahead of Rufus — from morning intelligence gathering to weekly listing audits, structured as a repeatable, automatable system.</p>
+
+  <h3>The Morning Intelligence Loop (30 Minutes)</h3>
+  <div class="workflow fade-in">
+    <div class="workflow-step">
+      <div class="step-num">01</div>
+      <div class="step-body">
+        <div class="step-title">Query Mining — Be Your Own Customer</div>
+        <p class="step-desc">Open Amazon with a fresh dummy account (no purchase history). Navigate to your product category. Ask Rufus / Alexa for Shopping 8–10 natural-language questions exactly as your target customer would. Log which products appear, how they're described, and what objections Rufus proactively addresses.</p>
+        <span class="step-tag">Dummy Account · 15 min</span>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">02</div>
+      <div class="step-body">
+        <div class="step-title">Competitor Rufus Audit</div>
+        <p class="step-desc">For each competitor that appeared in step 01, ask Rufus to compare them with your product. Note every attribute Rufus cites in their favor. Those are your listing gaps. Cross-reference against your current bullets, attributes, and Q&A — every gap is an actionable edit.</p>
+        <span class="step-tag">Competitive Intel · 10 min</span>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">03</div>
+      <div class="step-body">
+        <div class="step-title">Review Sentiment Scan</div>
+        <p class="step-desc">Use a tool (Helium 10 Review Insights, Jungle Scout, or ZonGuru) to identify the top 3 negative recurring themes from your reviews in the last 30 days. These are the exact objections Rufus will surface when shoppers ask about your product. Write counter-copy for each before Rufus uses them against you.</p>
+        <span class="step-tag">Helium 10 / ZonGuru · 5 min</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>The Weekly Listing Engineering Cycle</h3>
+  <div class="workflow fade-in">
+    <div class="workflow-step">
+      <div class="step-num">04</div>
+      <div class="step-body">
+        <div class="step-title">Backend Attributes Audit (Monday)</div>
+        <p class="step-desc">Open Seller Central → your ASIN → Attributes tab. Every empty or vague field is a gap in Rufus's knowledge graph for your product. LLMs like Rufus prefer structured, labeled data. Prioritize: material composition, intended use, compatible devices, care instructions, oven-safe temperature, dimensions, age range — any field a shopper might query.</p>
+        <span class="step-tag">Seller Central Attributes · 20 min</span>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">05</div>
+      <div class="step-body">
+        <div class="step-title">Q&A Seeding (Wednesday)</div>
+        <p class="step-desc">Post 3–5 new customer questions per ASIN via your buyer account — specifically phrasing them as Rufus queries ("Is this safe for a baby under 12 months?", "Will this fit a king-size bed?"). Answer them with your seller account using complete, detailed responses. Rufus reads and synthesizes Q&A as a primary data source.</p>
+        <span class="step-tag">Q&A Strategy · 15 min</span>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">06</div>
+      <div class="step-body">
+        <div class="step-title">Image Alt-Text Update (Thursday)</div>
+        <p class="step-desc">In A+ Content, add descriptive alt-text to every image that confirms the claims in your bullets. If your bullet says "Double-stitched seams," your alt-text should read "Close-up of double-stitched reinforced seam construction." Rufus uses OCR and computer vision — alt text is direct machine-readable data that validates your written claims.</p>
+        <span class="step-tag">A+ Content · 20 min</span>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">07</div>
+      <div class="step-body">
+        <div class="step-title">Rufus Feedback Test (Friday)</div>
+        <p class="step-desc">After your weekly edits are live, run the same dummy-account query test from Monday. Compare what Rufus now says about your product vs. what it said at the start of the week. Track changes in: which attributes are cited, tone (positive/neutral/negative), and whether your ASIN appears in comparison queries. This feedback loop is your optimization compass.</p>
+        <span class="step-tag">Validation Loop · 15 min</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>Automating Rufus-Ready Listing Updates</h3>
+  <p>The following prompt template can be fed to any LLM (Claude, GPT-4, Gemini) to generate Rufus-optimized listing copy from your raw product data. Feed it weekly for each ASIN.</p>
+
+  <div class="code-block" data-label="Prompt Template">
+<span class="cm"># RUFUS LISTING OPTIMIZATION PROMPT</span>
+<span class="kw">ROLE:</span> You are an Amazon listing engineer optimizing for Rufus AI (semantic search).
+<span class="kw">TASK:</span> Rewrite the following listing for Rufus's LLM-based discovery model.
+
+<span class="kw">PRODUCT DATA:</span>
+<span class="str">- ASIN: [ASIN]</span>
+<span class="str">- Current Title: [PASTE TITLE]</span>
+<span class="str">- Current Bullets: [PASTE 5 BULLETS]</span>
+<span class="str">- Top 5 Negative Reviews: [PASTE REVIEW THEMES]</span>
+<span class="str">- Target Customer: [WHO IS THIS FOR]</span>
+<span class="str">- Primary Use Cases: [LIST 3-5 SCENARIOS]</span>
+
+<span class="kw">OUTPUT FORMAT:</span>
+1. New title (structured: Brand + Core Use Case + Key Differentiator + Format)
+2. 5 bullets (each starting with benefit, not feature — answer a likely Rufus query)
+3. 3 Q&A pairs phrased as Rufus queries with complete answers
+4. 5 image alt-text descriptions that validate bullet claims visually
+5. Backend attribute recommendations (fields to fill in Seller Central)
+  </div>
+
+  <div class="callout fade-in">
+    <div class="callout-icon">🔁</div>
+    <div class="callout-title">The Compound Effect</div>
+    <p>Each weekly iteration of this workflow makes your listing a better data source for Rufus. The improvement compounds: as Rufus learns your product answers more queries confidently, it surfaces your ASIN more often, generating more clicks, more reviews, and more Q&A — all of which feed back into Rufus's knowledge base. Early movers build a widening moat.</p>
+  </div>
+</section>
+
+
+<!-- ══════════ SECTION 4: REPORTS ══════════ -->
+<section class="section" id="reports">
+  <div class="section-label"><span>04</span> Analytics & Automation</div>
+  <h2 class="section-title">How to Automate <em>Rufus Reporting</em> Into Your Stack</h2>
+  <p class="section-intro">Rufus doesn't yet provide a dedicated "Rufus-specific" analytics tab in Seller Central. But you can triangulate its impact — and automate that reporting — by combining existing Amazon tools with external data streams.</p>
+
+  <h3>What Metrics Actually Reflect Rufus Activity</h3>
+  <div class="two-col fade-in">
+    <div class="feat-card">
+      <div class="feat-icon">📈</div>
+      <h4>Search Query Performance (SQP)</h4>
+      <p>In Brand Analytics, SQP now shows long-tail, natural-language queries that match Rufus-style questions. Filter for queries with 5+ words — these are almost certainly AI-originated. Monitor your impression share on those queries weekly.</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon">🔍</div>
+      <h4>Conversion Rate by Traffic Source</h4>
+      <p>Adobe data confirms AI-originated traffic converts 31% better than traditional channels in 2025. In Seller Central, watch for sudden CVR improvements on sessions with high organic search intent — these often indicate Rufus is driving qualified traffic to your ASIN.</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon">📉</div>
+      <h4>Organic Impression Trajectory</h4>
+      <p>If your traditional keyword impressions hold steady but overall sessions are rising, Rufus is adding incremental discovery. Conversely, declining impressions with stable keywords may indicate Rufus is routing shoppers to better-optimized competitors.</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon">⭐</div>
+      <h4>Review Sentiment Velocity</h4>
+      <p>Rufus recommendations drive purchasers who already know your product fits their need — which typically means higher review satisfaction scores over time. Track average star rating by month as a lagging indicator of Rufus optimization quality.</p>
+    </div>
+  </div>
+
+  <h3>Building an Automated Weekly Report</h3>
+  <p>Here's a practical automation stack using Amazon's Selling Partner API, Google Sheets, and a weekly LLM analysis layer:</p>
+
+  <div class="workflow fade-in">
+    <div class="workflow-step">
+      <div class="step-num">A</div>
+      <div class="step-body">
+        <div class="step-title">Pull SQP Data via SP-API (Automated, Every Monday 6AM)</div>
+        <p class="step-desc">Use Amazon's Selling Partner API → Reports API → <code style="font-family:var(--mono);font-size:12px;color:var(--electric);">GET_BRAND_ANALYTICS_SEARCH_TERMS_REPORT</code>. Schedule a cron job or use Zapier + Amazon connector. Filter for queries with 5+ words (AI-style), &lt;10,000 weekly search volume (long-tail), and positive conversion share. Export to Google Sheet.</p>
+        <span class="step-tag">SP-API → Google Sheets</span>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">B</div>
+      <div class="step-body">
+        <div class="step-title">Pull Business Report Metrics (Automated, Same Schedule)</div>
+        <p class="step-desc">Pull Units Ordered, Sessions, CVR, and Organic Impressions per ASIN via Business Reports → Detail Page Sales. Append to the same Google Sheet alongside the SQP data. Calculate week-over-week delta for each metric automatically using a ARRAYFORMULA.</p>
+        <span class="step-tag">Seller Central Business Reports</span>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">C</div>
+      <div class="step-body">
+        <div class="step-title">LLM Digest (Automated, Monday 7AM)</div>
+        <p class="step-desc">Pass the weekly delta data to Claude via API with the prompt: <em>"Analyze these Amazon SQP and business report deltas. Identify which ASINs show signs of increasing Rufus-driven discovery (long-tail query growth + CVR lift). Flag any ASINs with natural-language query decline. Produce a 200-word action brief."</em> Auto-send to Slack or email.</p>
+        <span class="step-tag">Claude API → Slack</span>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">D</div>
+      <div class="step-body">
+        <div class="step-title">Rufus Query Tracker Spreadsheet (Ongoing Manual Layer)</div>
+        <p class="step-desc">Maintain a simple log of every Rufus query you test, the ASINs that appear, and whether your product appeared. Add a "Why?" column — note what attribute, review, or content led Rufus to include or exclude you. This human insight layer, combined with the automated data, is your competitive moat.</p>
+        <span class="step-tag">Manual Intelligence Log</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block" data-label="Weekly Report Query">
+<span class="cm">// Rufus Impact Report — Weekly Automation</span>
+<span class="cm">// Feed this JSON to Claude API every Monday morning</span>
+{
+  <span class="str">"model"</span>: <span class="str">"claude-sonnet-4-5"</span>,
+  <span class="str">"system"</span>: <span class="str">"You are an Amazon marketplace analyst. Analyze seller data for Rufus AI impact signals."</span>,
+  <span class="str">"messages"</span>: [{
+    <span class="str">"role"</span>: <span class="str">"user"</span>,
+    <span class="str">"content"</span>: <span class="str">"Week ending [DATE].\nSQP long-tail queries: [PASTE DATA]\nBusiness Report deltas: [PASTE DATA]\nTop 3 new negative review themes: [PASTE]\n\nPlease:\n1. Identify Rufus momentum signals\n2. Flag listings at risk from negative review themes\n3. Recommend 3 highest-priority listing edits\n4. Estimate Rufus-influenced sessions as % of total\n5. Output as a structured action brief."</span>
+  }]
+}
+  </div>
+
+  <h3>Tools That Accelerate the Workflow</h3>
+  <div class="three-col fade-in">
+    <div class="feat-card">
+      <div class="feat-icon">🔧</div>
+      <h4>Helium 10 Listing Analyzer</h4>
+      <p>Review mining and keyword gap identification. Particularly useful for finding recurring negative themes that Rufus will use against unlisted sellers.</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon">📊</div>
+      <h4>ZonGuru Listing Engineer</h4>
+      <p>Purpose-built for Rufus optimization. Generates "Rufus-ready" listing copy scored for contextual completeness and semantic relevance, not just keyword density.</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon">🤖</div>
+      <h4>Seller Assistant (Amazon Amelia)</h4>
+      <p>Amazon's own AI for sellers, recently renamed from Project Amelia. Use it to surface missed opportunities, troubleshoot performance, and escalate support cases faster.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════ SECTION 5: AI COMPARISON ══════════ -->
+<section class="section" id="comparison">
+  <div class="section-label"><span>05</span> Competitive Landscape</div>
+  <h2 class="section-title">Rufus vs the <em>AI Shopping Field</em> — An Honest Comparison</h2>
+  <p class="section-intro">Rufus doesn't operate in a vacuum. Google, OpenAI, and Perplexity all launched competing shopping AI features in 2025. Here's where each stands — and what it means for a marketplace seller's strategy.</p>
+
+  <div class="two-col fade-in">
+    <div class="ai-card">
+      <div class="ai-badge" style="background:rgba(255,107,43,0.12);color:var(--orange);border:1px solid rgba(255,107,43,0.25);">🛒 Amazon</div>
+      <div class="ai-name">Alexa for Shopping (Rufus)</div>
+      <div class="ai-desc">The deepest purchase-intent data of any platform. 300M users. $12B in 2025 sales. Full order history + device memory. Now embedded directly in the search bar.</div>
+      <div class="ai-score">
+        <span class="score-pill">✅ Purchase Intent</span>
+        <span class="score-pill">✅ Auto-Buy</span>
+        <span class="score-pill">✅ Price History</span>
+        <span class="score-pill">✅ Closed Ecosystem</span>
+        <span class="score-pill">⚠️ No External Compare</span>
+      </div>
+    </div>
+    <div class="ai-card">
+      <div class="ai-badge" style="background:rgba(66,133,244,0.12);color:#4285F4;border:1px solid rgba(66,133,244,0.25);">🔍 Google</div>
+      <div class="ai-name">Google Gemini Shopping</div>
+      <div class="ai-desc">AI overviews and shopping panels now appear in Google Search with in-chat checkout from Walmart, Wayfair, and others. Massive reach but limited personalization depth vs. Amazon.</div>
+      <div class="ai-score">
+        <span class="score-pill">✅ Top-of-Funnel Reach</span>
+        <span class="score-pill">✅ Cross-Retailer</span>
+        <span class="score-pill">⚠️ Less Purchase Memory</span>
+        <span class="score-pill">⚠️ Limited Auto-Buy</span>
+      </div>
+    </div>
+    <div class="ai-card">
+      <div class="ai-badge" style="background:rgba(16,163,127,0.12);color:#10a37f;border:1px solid rgba(16,163,127,0.25);">💬 OpenAI</div>
+      <div class="ai-name">ChatGPT Shopping</div>
+      <div class="ai-desc">Launched shopping features in 2025 but pulled back on in-chat checkout in March 2026 after limited traction. Still used for product research and comparison, but less agentic than Rufus.</div>
+      <div class="ai-score">
+        <span class="score-pill">✅ Research Depth</span>
+        <span class="score-pill">✅ Broad User Base</span>
+        <span class="score-pill">❌ No Auto-Buy</span>
+        <span class="score-pill">❌ No Amazon Access</span>
+      </div>
+    </div>
+    <div class="ai-card">
+      <div class="ai-badge" style="background:rgba(155,127,244,0.12);color:var(--lavender);border:1px solid rgba(155,127,244,0.25);">⚡ Perplexity</div>
+      <div class="ai-name">Perplexity Comet / Shopping</div>
+      <div class="ai-desc">Launched aggressive shopping agent features. A federal judge blocked Comet from shopping on Amazon on behalf of users in March 2026 (order stayed pending appeal). Controversial but technically impressive.</div>
+      <div class="ai-score">
+        <span class="score-pill">✅ Cross-Site Agent</span>
+        <span class="score-pill">✅ Real-Time Web</span>
+        <span class="score-pill">❌ Amazon Blocked</span>
+        <span class="score-pill">⚠️ Legal Uncertainty</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>Marketplace Management Pros & Cons: Rufus vs Competitors</h3>
+
+  <table class="compare-table fade-in">
+    <thead>
+      <tr>
+        <th>Capability</th>
+        <th>Rufus/Alexa for Shopping</th>
+        <th>Google Gemini</th>
+        <th>ChatGPT</th>
+        <th>Perplexity</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Purchase Completion (In-App)</td>
+        <td><span class="check">✅ Yes (Auto-Buy)</span></td>
+        <td><span class="partial">⚠️ Select Retailers</span></td>
+        <td><span class="cross">❌ Pulled Back</span></td>
+        <td><span class="cross">❌ Amazon Blocked</span></td>
+      </tr>
+      <tr>
+        <td>Personalization Depth</td>
+        <td><span class="check">✅ Full Ecosystem Memory</span></td>
+        <td><span class="partial">⚠️ Google Account</span></td>
+        <td><span class="cross">❌ Session-Only</span></td>
+        <td><span class="cross">❌ Session-Only</span></td>
+      </tr>
+      <tr>
+        <td>Seller Optimization Path</td>
+        <td><span class="check">✅ Clear (Listing Engineering)</span></td>
+        <td><span class="partial">⚠️ Merchant Center + SEO</span></td>
+        <td><span class="cross">❌ No Direct Path</span></td>
+        <td><span class="cross">❌ No Direct Path</span></td>
+      </tr>
+      <tr>
+        <td>Sponsored Ads Integration</td>
+        <td><span class="check">✅ Live (Sep 2024)</span></td>
+        <td><span class="check">✅ Shopping Ads</span></td>
+        <td><span class="cross">❌ None</span></td>
+        <td><span class="cross">❌ None</span></td>
+      </tr>
+      <tr>
+        <td>Price Tracking + Alerts</td>
+        <td><span class="check">✅ Native Feature</span></td>
+        <td><span class="partial">⚠️ Third-Party Only</span></td>
+        <td><span class="cross">❌ None</span></td>
+        <td><span class="cross">❌ None</span></td>
+      </tr>
+      <tr>
+        <td>Cross-Retailer Discovery</td>
+        <td><span class="cross">❌ Amazon Only (Shop Direct Limited)</span></td>
+        <td><span class="check">✅ Multi-Retailer</span></td>
+        <td><span class="check">✅ Multi-Source</span></td>
+        <td><span class="check">✅ Multi-Source</span></td>
+      </tr>
+      <tr>
+        <td>Seller Analytics / Feedback</td>
+        <td><span class="partial">⚠️ Indirect (SQP + BA)</span></td>
+        <td><span class="partial">⚠️ Merchant Center Insights</span></td>
+        <td><span class="cross">❌ None for Sellers</span></td>
+        <td><span class="cross">❌ None for Sellers</span></td>
+      </tr>
+      <tr>
+        <td>Voice + Device Ecosystem</td>
+        <td><span class="check">✅ Echo, Fire TV, App, Web</span></td>
+        <td><span class="check">✅ Android, Nest</span></td>
+        <td><span class="partial">⚠️ App Only</span></td>
+        <td><span class="partial">⚠️ App Only</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Pros and Cons: Rufus for Amazon Sellers</h3>
+  <div class="proscons fade-in">
+    <div class="pro-card">
+      <div class="pc-title">✅ Advantages</div>
+      <div class="pc-item"><div class="pc-dot"></div><span>Deepest purchase-intent data of any platform — Rufus knows exactly what shoppers buy, not just what they browse</span></div>
+      <div class="pc-item"><div class="pc-dot"></div><span>Sellers with complete, structured listings gain compounding visibility advantages as AI adoption scales</span></div>
+      <div class="pc-item"><div class="pc-dot"></div><span>New sponsored ad surface inside Rufus conversations — early advertisers have a first-mover advantage</span></div>
+      <div class="pc-item"><div class="pc-dot"></div><span>60% higher conversion rate for Rufus-engaged shoppers means higher-quality traffic when you're recommended</span></div>
+      <div class="pc-item"><div class="pc-dot"></div><span>Auto-Buy and price alerts create a new passive purchase pathway that didn't exist in traditional SEO</span></div>
+      <div class="pc-item"><div class="pc-dot"></div><span>Cross-device memory (Echo → App → Desktop) means a single great Rufus interaction can drive repeat purchases indefinitely</span></div>
+    </div>
+    <div class="con-card">
+      <div class="pc-title">⚠️ Challenges</div>
+      <div class="pc-item"><div class="pc-dot"></div><span>No dedicated Rufus analytics dashboard — measuring impact requires triangulating indirect signals from multiple reports</span></div>
+      <div class="pc-item"><div class="pc-dot"></div><span>AI hallucinations remain a real risk — inaccurate listing data can cause Rufus to misrepresent your product, harming trust</span></div>
+      <div class="pc-item"><div class="pc-dot"></div><span>The optimization playbook is still evolving — best practices are less codified than traditional Amazon SEO</span></div>
+      <div class="pc-item"><div class="pc-dot"></div><span>Consumer awareness still low — 73% of online shoppers worldwide unaware of Rufus as of 2025 (Remazing Survey)</span></div>
+      <div class="pc-item"><div class="pc-dot"></div><span>Negative reviews carry more weight than before — Rufus synthesizes and surfaces review themes proactively in queries</span></div>
+      <div class="pc-item"><div class="pc-dot"></div><span>Amazon's closed ecosystem means Rufus actively works against third-party agents (Perplexity blocked) — platform dependence risk</span></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════ SECTION 6: IMPACT ══════════ -->
+<section class="section" id="impact">
+  <div class="section-label"><span>06</span> The Big Picture</div>
+  <h2 class="section-title">The Real <em>Impact</em> — What Changes for Every Seller</h2>
+  <p class="section-intro">Whether you sell 10 SKUs or 10,000, Rufus's graduation into Alexa for Shopping marks a structural shift in how Amazon works. Here is the honest assessment of what changes, and what it means in practice.</p>
+
+  <div class="impact-grid fade-in">
+    <div class="impact-cell">
+      <div class="impact-num">$849B</div>
+      <div class="impact-label">Projected GMV eligible for Rufus features by 2027, up from $164B in 2024<br><small style="color:var(--muted);font-size:11px;">AI Track via Brandwoven</small></div>
+    </div>
+    <div class="impact-cell">
+      <div class="impact-num">13.7%</div>
+      <div class="impact-label">Of all Amazon searches were already handled by Rufus AI by October 2024 — projected to reach 35% by end-2025<br><small style="color:var(--muted);font-size:11px;">Seller Labs Research</small></div>
+    </div>
+    <div class="impact-cell">
+      <div class="impact-num">693%</div>
+      <div class="impact-label">Surge in AI-driven traffic to U.S. retail sites during 2025 holiday season vs. prior year<br><small style="color:var(--muted);font-size:11px;">Adobe Analytics</small></div>
+    </div>
+    <div class="impact-cell">
+      <div class="impact-num">31%</div>
+      <div class="impact-label">Higher conversion rate for shoppers arriving via AI assistants vs. traditional search channels<br><small style="color:var(--muted);font-size:11px;">Adobe Analytics, 2025</small></div>
+    </div>
+  </div>
+
+  <h3>What Rufus Means for Three Types of Sellers</h3>
+
+  <h4>The Brand Owner (Private Label)</h4>
+  <p>Rufus is both your greatest opportunity and your greatest risk. If your listings are complete, your reviews are strong, and your Q&A is rich — Rufus becomes an unpaid sales rep who recommends you to millions of highly-qualified shoppers. If your listings are keyword-stuffed relics and your backend attributes are blank, Rufus will route shoppers directly to your better-prepared competitors. The brand owner who invests in listing engineering now builds a widening moat as Rufus adoption scales.</p>
+
+  <h4>The Reseller / Wholesale Seller</h4>
+  <p>Rufus has less direct impact on resellers, since the listing content is controlled by the brand. However, resellers should pay close attention to <strong>price alerts and auto-buy features</strong>. As Rufus gains the ability to automatically complete purchases at target prices, the Buy Box becomes even more critical — because Rufus will only route the auto-buy to the Buy Box winner. Price competitiveness and inventory stability are more important than ever.</p>
+
+  <h4>The Agency / Marketplace Manager</h4>
+  <p>Rufus creates a new service layer for agencies: <strong>Listing Engineering for AI Discoverability</strong>. Traditional listing optimization (keyword placement, PPC management) remains relevant but is no longer sufficient. Agencies that add Rufus-specific audit workflows, attribute completion services, and Q&A seeding strategies will command premium fees. Those that don't will find their performance metrics quietly declining as Rufus routes traffic away from under-optimized ASINs.</p>
+
+  <div class="pull-quote fade-in">
+    <blockquote>"Your listing is no longer just a keyword container. It is a knowledge source. Feed it well, and the AI recommends you. Ignore it, and you simply don't exist."</blockquote>
+    <cite>— ZonGuru, Listing Engineering Guide, March 2026</cite>
+  </div>
+
+  <h3>The Strategic Priorities — In Order</h3>
+  <div class="workflow fade-in">
+    <div class="workflow-step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Complete Every Backend Attribute (This Week)</div>
+        <p class="step-desc">The single highest-ROI action. Empty fields = invisible to Rufus for those queries. For LLMs, structured labeled data > messy paragraphs. Open Seller Central for your top 10 ASINs today and fill in every attribute field. This is not optional — it is table stakes.</p>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Rewrite Bullets Around Questions, Not Keywords</div>
+        <p class="step-desc">Each bullet should answer a likely Rufus query. Not "Premium stainless steel construction" but "Oven-safe up to 500°F and dishwasher-safe: made from 18/10 grade stainless steel that won't warp or rust after 500+ wash cycles." One bullet. One question answered. One Rufus query won.</p>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Address Your Worst Reviews Directly in Your Copy</div>
+        <p class="step-desc">Rufus reads your reviews and will proactively cite the most common complaints when shoppers ask about your product. Get ahead of it. If reviews say "hard to assemble," add a bullet: "Simplified assembly in under 12 minutes: updated instruction manual with pre-installed bracket included since [date]." You are rewriting the narrative before Rufus uses the old one against you.</p>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <div class="step-title">Seed High-Intent Q&A at Scale</div>
+        <p class="step-desc">Q&A is a direct feed into Rufus's knowledge graph. Treat it like a FAQ you'd include in a product manual. Post questions that mirror the exact natural-language queries your target customer would ask Rufus. Answer them in complete, specific sentences. One well-answered Q&A question can unlock visibility for thousands of identical Rufus queries across all users.</p>
+      </div>
+    </div>
+    <div class="workflow-step">
+      <div class="step-num">5</div>
+      <div class="step-body">
+        <div class="step-title">Test Rufus Sponsored Placements</div>
+        <p class="step-desc">Rufus-conversation ad placements have been live since September 2024, but most sellers haven't adjusted their campaign structures to target them. Experiment with Sponsored Products campaigns optimized for conversational query targeting. The early-mover advantage in this ad format won't last long.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout fade-in">
+    <div class="callout-icon">🔭</div>
+    <div class="callout-title">What's Coming Next</div>
+    <p>Amazon has explicitly stated plans to extend Rufus's memory to Kindle reading habits, Audible listening history, and Prime Video viewing data. A seller of mystery books, high-end headphones, or home theater equipment will soon benefit from recommendations triggered not by a product query — but by a shopper's lifestyle context. Optimizing for contextual relevance now will pay dividends as these discovery pathways open. The best time to start was 2024. The second best time is today.</p>
+  </div>
+</section>
+</div><!-- /wrapper -->
+
+
+<!-- FINAL SEPARATOR -->
+<div class="wrapper" style="padding-top:0;padding-bottom:40px;">
+  <div class="sep">End of Article</div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">The Rufus Report</div>
+  <p class="footer-note" style="margin-bottom:8px;">An independent deep-dive into Amazon AI for marketplace sellers.</p>
+  <p class="footer-note">Research sources: <a href="#">Amazon Earnings Q4 2025</a>, <a href="#">ZonGuru Listing Engineering Guide</a>, <a href="#">Adobe Analytics 2025</a>, <a href="#">CNBC · Modern Retail · GeekWire</a> · May 2026</p>
+</footer>
+
+
+<script>
+/* ── READING PROGRESS BAR ── */
+window.addEventListener('scroll', () => {
+  const scrollTop = document.documentElement.scrollTop;
+  const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const progress = (scrollTop / scrollHeight) * 100;
+  document.getElementById('progress').style.width = progress + '%';
+});
+
+/* ── INTERSECTION OBSERVER FOR FADE-INS ── */
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => {
+        entry.target.classList.add('visible');
+      }, (i % 4) * 80);
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+/* ── SMOOTH ACTIVE NAV ── */
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(section => {
+    if (window.scrollY >= section.offsetTop - 140) {
+      current = section.getAttribute('id');
+    }
+  });
+  navLinks.forEach(link => {
+    link.style.color = link.getAttribute('href') === '#' + current ? 'var(--orange)' : '';
+  });
+});
+</script>
+</body>
+</html>
